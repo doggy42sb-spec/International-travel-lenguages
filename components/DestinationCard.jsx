@@ -1,493 +1,379 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Globe, GraduationCap, Users, Star, ArrowRight, Search, Building2, Award } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import {
+  ChevronRight,
+  Compass,
+  ExternalLink,
+  FileText,
+  CheckCircle2,
+  MessageCircle,
+  Sparkles,
+  Mail,
+} from 'lucide-react';
+import { DESTINATIONS } from '@/lib/destinations';
+import FilterChipBar from '@/components/portal/FilterChipBar';
+import DetailBottomSheet from '@/components/portal/DetailBottomSheet';
+import ActionButton from '@/components/portal/ActionButton';
 
-export default function DestinationsSection() {
-  const [selectedCountry, setSelectedCountry] = useState('all');
+const PUBLIC_FILTER_CHIPS = [
+  { id: 'all', label: 'Todos' },
+  { id: '30plus', label: 'Programa 30+' },
+  { id: 'Inglés', label: 'Inglés' },
+  { id: 'Francés', label: 'Francés' },
+  { id: 'Alemán', label: 'Alemán' },
+  { id: 'Estados Unidos', label: 'EE. UU.' },
+  { id: 'Reino Unido', label: 'Reino Unido' },
+  { id: 'Canadá', label: 'Canadá' },
+];
+
+export default function DestinationCard({ onQuoteDestination }) {
+  const [activeFilter, setActiveFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDetail, setSelectedDetail] = useState(null);
 
-  const destinations = [
-    {
-      id: 'berkeley',
-      city: 'Berkeley',
-      country: 'Estados Unidos',
-      flag: '🇺🇸',
-      image: '/kaplan-destination-country-usa-2.jpg',
-      description: 'Vive una experiencia universitaria en el área de la Bahía de San Francisco.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_usa-berkeley.pdf',
-    },
-    {
-      id: 'boston',
-      city: 'Boston',
-      country: 'Estados Unidos',
-      flag: '🇺🇸',
-      image: '/kaplan-destination-country-boston.jpg',
-      description: 'Estudia en una ciudad reconocida por su ambiente académico e historia.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_usa-boston.pdf',
-    },
-    {
-      id: 'chicago',
-      city: 'Chicago',
-      country: 'Estados Unidos',
-      flag: '🇺🇸',
-      image: '/kaplan-destination-country-usa-2.jpg',
-      description: 'Descubre una ciudad cosmopolita junto al lago Michigan.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_usa-chicago.pdf',
-    },
-    {
-      id: 'los-angeles',
-      city: 'Los Angeles',
-      country: 'Estados Unidos',
-      flag: '🇺🇸',
-      image: '/kaplan-destination-country-losangeles.jpg',
-      description: 'Combina el aprendizaje del inglés con la energía y el clima del sur de California.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_usa-la-westwood.pdf',
-    },
-    {
-      id: 'new-york',
-      city: 'New York',
-      country: 'Estados Unidos',
-      flag: '🇺🇸',
-      image: '/kaplan-destination-country-new-york.jpg',
-      description: 'Estudia en Manhattan, cerca de Central Park y de los principales atractivos de la ciudad.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_usa-ny-central-park.pdf',
-      guide30: 'positively_languages_school_usa-ny-central-park30.pdf',
-    },
-    {
-      id: 'santa-barbara',
-      city: 'Santa Barbara',
-      country: 'Estados Unidos',
-      flag: '🇺🇸',
-      image: '/kaplan-destination-country-usa-2.jpg',
-      description: 'Aprende inglés en una ciudad costera de California.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_usa-santa-barbara.pdf',
-    },
-    {
-      id: 'bath',
-      city: 'Bath',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-uk-2.jpg',
-      description: 'Una ciudad histórica inglesa para vivir una experiencia de inmersión en inglés.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-bath.pdf',
-    },
-    {
-      id: 'bournemouth',
-      city: 'Bournemouth',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-uk-2.jpg',
-      description: 'Combina el inglés con la vida costera en el sur de Inglaterra.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-bournemouth.pdf',
-      guide30: 'positively_languages_school_uk-bournemouth30.pdf',
-    },
-    {
-      id: 'cambridge',
-      city: 'Cambridge',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-uk-2.jpg',
-      description: 'Estudia inglés en una ciudad universitaria llena de historia.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-cambridge.pdf',
-    },
-    {
-      id: 'edinburgh',
-      city: 'Edinburgh',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-uk-2.jpg',
-      description: 'Descubre la capital escocesa mientras estudias inglés.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-edinburgh.pdf',
-    },
-    {
-      id: 'liverpool',
-      city: 'Liverpool',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-uk-2.jpg',
-      description: 'Una ciudad portuaria vibrante para practicar inglés en el día a día.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-liverpool.pdf',
-      guide30: 'positively_languages_school_uk-liverpool30.pdf',
-    },
-    {
-      id: 'london',
-      city: 'London',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-london.jpg',
-      description: 'Aprende inglés en una capital internacional llena de historia y cultura.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-london.pdf',
-      guide30: 'positively_languages_school_uk-london30.pdf',
-      featured: true,
-    },
-    {
-      id: 'manchester',
-      city: 'Manchester',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-manchester.jpg',
-      description: 'Estudia inglés en una ciudad reconocida por su música, cultura y deporte.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-manchester.pdf',
-    },
-    {
-      id: 'oxford',
-      city: 'Oxford',
-      country: 'Reino Unido',
-      flag: '🇬🇧',
-      image: '/kaplan-destination-country-oxford.jpg',
-      description: 'Una ciudad universitaria histórica para aprender inglés.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_uk-oxford.pdf',
-    },
-    {
-      id: 'toronto',
-      city: 'Toronto',
-      country: 'Canadá',
-      flag: '🇨🇦',
-      image: '/kaplan-destination-country-toronto.jpg',
-      description: 'Explora una ciudad multicultural mientras estudias inglés.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_canada-toronto.pdf',
-      guide30: 'positively_languages_school_canada-toronto30.pdf',
-    },
-    {
-      id: 'vancouver',
-      city: 'Vancouver',
-      country: 'Canadá',
-      flag: '🇨🇦',
-      image: '/kaplan-destination-country-vancouver.jpg',
-      description: 'Estudia inglés entre la ciudad, las montañas y el océano.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_canada-vancouver.pdf',
-    },
-    {
-      id: 'malta',
-      city: 'Malta',
-      country: 'Malta',
-      flag: '🇲🇹',
-      image: '/banner-kaplan-valle-web.webp',
-      description: 'Aprende inglés en un destino mediterráneo.',
-      language: 'Inglés',
-      guide: 'positively_languages_school_malta.pdf',
-      guide30: 'positively_languages_school_malta30.pdf',
-    },
-    {
-      id: 'berlin',
-      city: 'Berlin',
-      country: 'Alemania',
-      flag: '🇩🇪',
-      image: '/kaplan-destination-country-berlin.jpg',
-      description: 'Estudia alemán en una ciudad reconocida por su historia y cultura.',
-      language: 'Alemán',
-      guide: 'ALPADIA-Berlin_CentreGuide.pdf',
-    },
-    {
-      id: 'freiburg',
-      city: 'Freiburg',
-      country: 'Alemania',
-      flag: '🇩🇪',
-      image: '/kaplan-destination-country-alemania.webp',
-      description: 'Descubre una ciudad universitaria en el suroeste de Alemania.',
-      language: 'Alemán',
-      guide: 'ALPADIA-Freiburg_CentreGuide.pdf',
-    },
-    {
-      id: 'lyon',
-      city: 'Lyon',
-      country: 'Francia',
-      flag: '🇫🇷',
-      image: '/kaplan-destination-country-francia.webp',
-      description: 'Aprende francés en una ciudad reconocida por su historia y gastronomía.',
-      language: 'Francés',
-      guide: 'ALPADIA-Lyon_CentreGuide.pdf',
-    },
-    {
-      id: 'nice',
-      city: 'Nice',
-      country: 'Francia',
-      flag: '🇫🇷',
-      image: '/kaplan-destination-country-francia.webp',
-      description: 'Estudia francés junto al Mediterráneo, en la Riviera Francesa.',
-      language: 'Francés',
-      guide: 'ALPADIA-Nice_CentreGuide.pdf',
-    },
-    {
-      id: 'montreux',
-      city: 'Montreux',
-      country: 'Suiza',
-      flag: '🇨🇭',
-      image: '/kaplan-english-school-in-Switzerland.jpg',
-      description: 'Vive una experiencia de idiomas a orillas del lago Lemán.',
-      language: 'Francés',
-      guide: 'ALPADIA-Montreux_CentreGuide.pdf',
-    }
-  ];
+  // Permite que el enlace "Programas 30+" del Navbar active el filtro 30+ automáticamente
+  useEffect(() => {
+    const syncHashFilter = () => {
+      if (window.location.hash === '#destinos-30') {
+        setActiveFilter('30plus');
+        const section = document.getElementById('destinos');
+        section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+    syncHashFilter();
+    window.addEventListener('hashchange', syncHashFilter);
+    return () => window.removeEventListener('hashchange', syncHashFilter);
+  }, []);
 
-  const countries = [
-    { code: 'all', name: 'Todos los Destinos', flag: '🌍' },
-    { code: 'Estados Unidos', name: 'Estados Unidos', flag: '🇺🇸' },
-    { code: 'Reino Unido', name: 'Reino Unido', flag: '🇬🇧' },
-    { code: 'Canadá', name: 'Canadá', flag: '🇨🇦' },
-    { code: 'Malta', name: 'Malta', flag: '🇲🇹' },
-    { code: 'Francia', name: 'Francia', flag: '🇫🇷' },
-    { code: 'Alemania', name: 'Alemania', flag: '🇩🇪' },
-    { code: 'Suiza', name: 'Suiza', flag: '🇨🇭' },
-  ];
+  const chipsWithCounts = useMemo(() => {
+    return PUBLIC_FILTER_CHIPS.map((chip) => {
+      let count = DESTINATIONS.length;
+      if (chip.id === '30plus') {
+        count = DESTINATIONS.filter((d) => Boolean(d.guide30)).length;
+      } else if (['Inglés', 'Francés', 'Alemán'].includes(chip.id)) {
+        count = DESTINATIONS.filter((d) => d.language === chip.id).length;
+      } else if (chip.id !== 'all') {
+        count = DESTINATIONS.filter((d) => d.country === chip.id).length;
+      }
+      return { ...chip, count };
+    });
+  }, []);
 
-  const filteredDestinations = destinations.filter(dest => {
-    const matchesCountry = selectedCountry === 'all' || dest.country === selectedCountry;
-    const matchesSearch = dest.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      dest.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      dest.language.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCountry && matchesSearch;
-  });
+  const filteredDestinations = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    return DESTINATIONS.filter((dest) => {
+      const matchesChip =
+        activeFilter === 'all' ||
+        (activeFilter === '30plus' && Boolean(dest.guide30)) ||
+        dest.language === activeFilter ||
+        dest.country === activeFilter;
+
+      const matchesSearch =
+        !query ||
+        dest.city.toLowerCase().includes(query) ||
+        dest.country.toLowerCase().includes(query) ||
+        dest.language.toLowerCase().includes(query);
+
+      return matchesChip && matchesSearch;
+    });
+  }, [activeFilter, searchTerm]);
+
+  const hasActiveFilters = activeFilter !== 'all' || searchTerm.trim().length > 0;
+
+  const handleClearFilters = () => {
+    setActiveFilter('all');
+    setSearchTerm('');
+  };
+
+  const buildWhatsAppLink = (dest) => {
+    const extra30 = dest.guide30 ? ' (incluyendo opción 30+)' : '';
+    const text = `Hola, me interesa estudiar ${dest.language} en ${dest.city}, ${dest.country}${extra30}. ¿Podrían enviarme más información y cotización?`;
+    return `https://wa.me/573118572469?text=${encodeURIComponent(text)}`;
+  };
+
+  const handleQuoteByEmail = (dest) => {
+    setSelectedDetail(null);
+    onQuoteDestination?.({
+      language: dest.language,
+      destination: `${dest.city}, ${dest.country}`,
+      is30Plus: activeFilter === '30plus' && Boolean(dest.guide30),
+      source: 'catalog',
+    });
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section - Consistente con tu slider */}
-      <header className="relative overflow-hidden bg-brand-blue px-4 py-20 text-white sm:px-6 lg:px-8">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{
-            backgroundImage: 'radial-gradient(circle at 20px 20px, white 2px, transparent 0)',
-            backgroundSize: '40px 40px'
-          }}></div>
+    <section
+      id="destinos"
+      aria-labelledby="destinos-heading"
+      className="scroll-mt-20 bg-[var(--surface-canvas)] py-12 md:py-16"
+    >
+      {/* Ancla invisible para el enlace #destinos-30 del Navbar */}
+      <span id="destinos-30" className="sr-only" />
+
+      <div className="mx-auto max-w-7xl px-4 md:px-6">
+        {/* Encabezado limpio (H2 semántico, sin duplicar H1 ni header) */}
+        <div className="max-w-2xl">
+          <p className="text-[13px] font-bold uppercase tracking-wider text-[var(--brand-teal-ink)]">
+            Catálogo internacional
+          </p>
+          <h2
+            id="destinos-heading"
+            className="mt-1.5 text-[26px] font-extrabold leading-tight text-[var(--ink-primary)] sm:text-[34px]"
+          >
+            Explora nuestros destinos
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink-muted)] sm:text-[16px]">
+            Filtra por idioma, país o programas 30+. Toca cualquier ciudad para ver su ficha completa y guía oficial en PDF.
+          </p>
         </div>
 
-        <div id='destinos' className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center">
-            <div className="flex items-center justify-center mb-6">
-              <Globe className="w-12 h-12 sm:w-16 sm:h-16 mr-3 sm:mr-4" />
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold">
-                Explora nuestros destinos
-              </h1>
-            </div>
-            <p className="mx-auto mb-4 max-w-3xl text-lg text-white/90 sm:text-xl md:text-2xl">
-              Aprende inglés, francés o alemán en destinos increíbles alrededor del mundo
-            </p>
-            <p className="mx-auto max-w-3xl text-sm text-white/85 sm:text-base md:text-lg">
-              Ciudades vibrantes, pueblos costeros o campus universitarios. Elige tu experiencia ideal.
-            </p>
-          </div>
+        {/* Buscador y chips de filtro P0 */}
+        <div className="mt-6">
+          <FilterChipBar
+            chips={chipsWithCounts}
+            activeChipId={activeFilter}
+            onSelectChip={setActiveFilter}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            totalCount={filteredDestinations.length}
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={handleClearFilters}
+          />
         </div>
-      </header>
 
-      {/* Stats Section - CON TUS ICONOS MEJORADOS */}
-      <section className="border-b-4 border-brand-teal bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
-            {/* Destinos */}
-            <div className="text-center group">
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-teal/15 transition-all duration-300 group-hover:bg-brand-teal sm:h-20 sm:w-20">
-                <Building2 className="h-8 w-8 text-brand-blue transition-colors duration-300 group-hover:text-brand-blue sm:h-10 sm:w-10" />
-              </div>
-              <div className="mb-2 text-3xl font-bold text-brand-blue sm:text-4xl">{destinations.length}</div>
-              <div className="text-sm sm:text-base text-gray-600 font-medium">Destinos</div>
-              <div className="text-xs text-gray-500 mt-1">Con guía disponible</div>
-            </div>
-
-            {/* Países */}
-            <div className="text-center group">
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-teal/15 transition-all duration-300 group-hover:bg-brand-teal sm:h-20 sm:w-20">
-                <Globe className="h-8 w-8 text-brand-blue transition-colors duration-300 group-hover:text-brand-blue sm:h-10 sm:w-10" />
-              </div>
-              <div className="mb-2 text-3xl font-bold text-brand-blue sm:text-4xl">{countries.length - 1}</div>
-              <div className="text-sm sm:text-base text-gray-600 font-medium">Países</div>
-              <div className="text-xs text-gray-500 mt-1">2 continentes</div>
-            </div>
-
-            {/* Experiencia */}
-            <div className="text-center group">
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-teal/15 transition-all duration-300 group-hover:bg-brand-teal sm:h-20 sm:w-20">
-                <Award className="h-8 w-8 text-brand-blue transition-colors duration-300 group-hover:text-brand-blue sm:h-10 sm:w-10" />
-              </div>
-              <div className="mb-2 text-3xl font-bold text-brand-blue sm:text-4xl">3</div>
-              <div className="text-sm sm:text-base text-gray-600 font-medium">Idiomas</div>
-              <div className="text-xs text-gray-500 mt-1">Inglés, francés y alemán</div>
-            </div>
-
-            {/* Estudiantes */}
-            <div className="text-center group">
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-teal/15 transition-all duration-300 group-hover:bg-brand-teal sm:h-20 sm:w-20">
-                <Users className="h-8 w-8 text-brand-blue transition-colors duration-300 group-hover:text-brand-blue sm:h-10 sm:w-10" />
-              </div>
-              <div className="mb-2 text-3xl font-bold text-brand-blue sm:text-4xl">{destinations.length}</div>
-              <div className="text-sm sm:text-base text-gray-600 font-medium">Guías</div>
-              <div className="text-xs text-gray-500 mt-1">Para consultar en PDF</div>
+        {/* Estado Vacío o Grilla de tarjetas con acción separada del detalle */}
+        {filteredDestinations.length === 0 ? (
+          <div className="mt-6 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] p-8 text-center">
+            <Compass className="mx-auto h-10 w-10 text-[var(--ink-muted)]" aria-hidden="true" />
+            <h3 className="mt-3 text-[17px] font-bold text-[var(--ink-primary)]">
+              No encontramos destinos con esos filtros
+            </h3>
+            <p className="mt-1 text-[14px] text-[var(--ink-muted)]">
+              Prueba buscando otra ciudad o limpia los filtros para explorar los 22 destinos.
+            </p>
+            <div className="mt-5 flex justify-center">
+              <ActionButton variant="secondary" onClick={handleClearFilters}>
+                Ver todos los destinos
+              </ActionButton>
             </div>
           </div>
-        </div>
-      </section>
+        ) : (
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredDestinations.map((dest) => {
+              const has30Plus = Boolean(dest.guide30);
 
-      {/* Filters Section */}
-      <section className="bg-background px-4 py-8 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-            {/* Search */}
-            <div className="relative w-full lg:w-96">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-              <input
-                type="text"
-                placeholder="Buscar ciudad o país..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-4 shadow-sm outline-none focus:border-brand-teal focus:ring-2 focus:ring-brand-teal"
+              return (
+                <article
+                  key={dest.id}
+                  className="flex flex-col overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--shadow-card)] transition-colors hover:border-[var(--border-strong)]"
+                >
+                  {/* ZONA A: Cuerpo dedicado al detalle (abre DetailBottomSheet) */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDetail(dest)}
+                    aria-label={`Ver detalle y guía PDF de ${dest.city}, ${dest.country}`}
+                    className="group flex flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--border-focus)]"
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--surface-subtle)]">
+                      <Image
+                        src={dest.image}
+                        alt={`Estudiar ${dest.language} en ${dest.city}`}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover"
+                      />
+
+                      <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-white/95 px-2.5 py-1 text-[12px] font-semibold text-[var(--ink-primary)] shadow-xs">
+                          {dest.language}
+                        </span>
+                        {has30Plus && (
+                          <span className="rounded-full border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2.5 py-1 text-[12px] font-semibold text-[var(--status-info-ink)]">
+                            30+
+                          </span>
+                        )}
+                      </div>
+
+                      {dest.featured && (
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--brand-blue)] px-2.5 py-1 text-[12px] font-semibold text-white">
+                          <Sparkles className="h-3.5 w-3.5 text-[var(--action-primary)]" aria-hidden="true" />
+                          Popular
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <p className="text-[12px] font-semibold text-[var(--ink-muted)]">
+                        <span className="mr-1" aria-hidden="true">
+                          {dest.flag}
+                        </span>
+                        {dest.country}
+                      </p>
+
+                      <h3 className="mt-0.5 text-[18px] font-bold leading-snug text-[var(--ink-primary)]">
+                        {dest.city}
+                      </h3>
+
+                      <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-[var(--ink-body)]">
+                        {dest.description}
+                      </p>
+
+                      <div className="mt-auto flex items-center gap-1 pt-3 text-[14px] font-semibold text-[var(--brand-teal-ink)]">
+                        <span>Ver detalle y guía PDF</span>
+                        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* ZONA B: Acción independiente separada del detalle */}
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--surface-subtle)] bg-[var(--surface-card)] px-4 py-3">
+                    <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+                      <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Desde {dest.minWeeks} sem · PDF</span>
+                    </span>
+
+                    <ActionButton
+                      variant="secondary"
+                      onClick={() => handleQuoteByEmail(dest)}
+                      className="shrink-0 px-4 text-[14px]"
+                    >
+                      Cotizar
+                    </ActionButton>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Sheet móvil / Modal desktop de detalle del destino */}
+      <DetailBottomSheet
+        isOpen={Boolean(selectedDetail)}
+        onClose={() => setSelectedDetail(null)}
+        title={selectedDetail ? selectedDetail.city : ''}
+        subtitle={
+          selectedDetail
+            ? `${selectedDetail.flag} ${selectedDetail.country} · ${selectedDetail.language}`
+            : ''
+        }
+        footer={
+          selectedDetail && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <ActionButton
+                variant="secondary"
+                onClick={() => handleQuoteByEmail(selectedDetail)}
+                className="sm:w-auto"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span>Cotizar por correo</span>
+                </span>
+              </ActionButton>
+
+              <a
+                href={buildWhatsAppLink(selectedDetail)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--action-primary)] px-4 text-[15px] font-bold text-[var(--action-on-primary)] hover:bg-[var(--action-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Cotizar por WhatsApp</span>
+              </a>
+            </div>
+          )
+        }
+      >
+        {selectedDetail && (
+          <div className="space-y-4">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-md)] bg-[var(--surface-subtle)]">
+              <Image
+                src={selectedDetail.image}
+                alt={`Estudiar en ${selectedDetail.city}`}
+                fill
+                sizes="(max-width: 768px) 100vw, 500px"
+                className="object-cover"
               />
             </div>
 
-            {/* Country Filter */}
-            <div className="flex gap-2 flex-wrap w-full lg:w-auto">
-              {countries.map(country => (
-                <button
-                  key={country.code}
-                  onClick={() => setSelectedCountry(country.code)}
-                  className={`px-3 sm:px-4 py-2 rounded-full font-medium transition-all text-sm sm:text-base ${selectedCountry === country.code
-                      ? 'scale-105 transform bg-brand-blue text-white shadow-lg'
-                      : 'bg-white text-gray-700 hover:bg-gray-50 shadow-sm'
-                    }`}
+            <p className="text-[15px] leading-relaxed text-[var(--ink-body)]">
+              {selectedDetail.description}
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5 text-[13px]">
+              <div>
+                <p className="font-medium text-[var(--ink-muted)]">Duración mínima</p>
+                <p className="tabular-nums mt-0.5 font-bold text-[var(--ink-primary)]">
+                  Desde {selectedDetail.minWeeks} semanas
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-[var(--ink-muted)]">Idioma</p>
+                <p className="mt-0.5 font-bold text-[var(--ink-primary)]">
+                  {selectedDetail.language}
+                </p>
+              </div>
+            </div>
+
+            {selectedDetail.highlights?.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-[14px] font-bold text-[var(--ink-primary)]">
+                  Puntos destacados
+                </h3>
+                <ul className="space-y-1.5 text-[14px] text-[var(--ink-body)]">
+                  {selectedDetail.highlights.map((item) => (
+                    <li key={item} className="flex items-center gap-2">
+                      <CheckCircle2
+                        className="h-4 w-4 shrink-0 text-[var(--brand-teal-ink)]"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Descarga directa de guías PDF oficiales */}
+            <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/60 p-3.5">
+              <p className="text-[13px] font-bold text-[var(--ink-primary)]">
+                Guías oficiales de la escuela
+              </p>
+              <div className="flex flex-col gap-2">
+                <a
+                  href={`/pdfs/${encodeURIComponent(selectedDetail.guide)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[48px] items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-[14px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
                 >
-                  <span className="mr-1">{country.flag}</span>
-                  <span className="hidden sm:inline">{country.name}</span>
-                  <span className="sm:hidden">{country.code === 'all' ? 'Todos' : country.name}</span>
-                </button>
-              ))}
+                  <span className="inline-flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-[var(--brand-teal-ink)]" aria-hidden="true" />
+                    <span>Guía general de {selectedDetail.city} (PDF)</span>
+                  </span>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
+                </a>
+
+                {selectedDetail.guide30 && (
+                  <a
+                    href={`/pdfs/${encodeURIComponent(selectedDetail.guide30)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[48px] items-center justify-between rounded-[var(--radius-sm)] border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-3.5 text-[14px] font-semibold text-[var(--status-info-ink)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <FileText className="h-4 w-4" aria-hidden="true" />
+                      <span>Guía Programa 30+ en {selectedDetail.city} (PDF)</span>
+                    </span>
+                    <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
-
-          {/* Results count */}
-          <div className="mt-4 text-sm text-gray-600">
-            Mostrando <span className="font-bold text-brand-blue">{filteredDestinations.length}</span> destino{filteredDestinations.length !== 1 ? 's' : ''}
-          </div>
-        </div>
-      </section>
-
-      {/* Destinations Grid */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredDestinations.map((dest) => (
-              <div
-                key={dest.id}
-                className="bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group"
-              >
-                {/* Image */}
-                <div className="relative aspect-[4/5] overflow-hidden bg-gray-200">
-                  <Image
-                    src={dest.image}
-                    alt={`Estudiar en ${dest.city}`}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  />
-
-                  {/* Featured badge */}
-                  {dest.featured && (
-                    <div className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-brand-blue px-3 py-1 text-xs font-bold text-white shadow-lg">
-                      <Star className="w-3 h-3 fill-current" />
-                      Popular
-                    </div>
-                  )}
-
-                  {/* Country flag badge */}
-                  <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-semibold text-gray-700 flex items-center gap-1 shadow-lg">
-                    <span>{dest.flag}</span>
-                    <span>{dest.country}</span>
-                  </div>
-
-                  {/* Gradient overlay with city name */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
-                    <h3 className="text-2xl font-bold text-white">{dest.city}</h3>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-5 sm:p-6">
-                  <p className="text-gray-600 mb-4 text-sm sm:text-base">{dest.description}</p>
-
-                  <div className="mb-4 flex items-center gap-2 border-t pt-4">
-                    <GraduationCap className="h-5 w-5 text-brand-teal" />
-                    <span className="font-semibold text-gray-700">Idioma: {dest.language}</span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <a
-                      href={`/pdfs/${encodeURIComponent(dest.guide)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex w-full items-center justify-center gap-2 rounded-lg bg-brand-teal py-3 font-bold text-brand-blue shadow-lg transition-all hover:brightness-95"
-                    >
-                      Ver guía de {dest.city}
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </a>
-                    {dest.guide30 && (
-                      <a
-                        href={`/pdfs/${encodeURIComponent(dest.guide30)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded-lg border border-brand-blue/20 py-2 text-center text-sm font-semibold text-brand-blue transition-colors hover:bg-brand-blue/5"
-                      >
-                        Ver guía del programa 30+
-                      </a>
-                    )}
-                    <a
-                      href={`https://wa.me/573118572469?text=${encodeURIComponent(`Hola, me interesa estudiar ${dest.language} en ${dest.city}. ¿Podrían enviarme más información?`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block py-2 text-center text-sm font-semibold text-brand-blue underline underline-offset-2"
-                    >
-                      Consultar con un asesor
-                    </a>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="bg-brand-blue px-4 py-16 text-white sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-            ¿Listo para tu aventura de aprendizaje?
-          </h2>
-          <p className="mb-8 text-lg text-white/90 sm:text-xl">
-            Solicita tu asesoría personalizada GRATIS y encuentra el destino perfecto para ti
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="https://wa.me/573118572469?text=Hola%2C%20me%20gustar%C3%ADa%20solicitar%20asesor%C3%ADa%20gratuita%20para%20estudiar%20en%20el%20extranjero%20%F0%9F%8C%8D"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex transform items-center justify-center rounded-full bg-brand-teal px-8 py-4 font-bold text-brand-blue shadow-xl transition-all hover:scale-105 hover:brightness-95"
-            >
-              Solicitar Asesoría Gratis
-            </a>
-            <a
-              href="https://wa.me/573118572469?text=Hola%2C%20me%20gustar%C3%ADa%20conocer%20m%C3%A1s%20sobre%20los%20destinos%20disponibles%20para%20estudiar%20idiomas%20%E2%9C%88%EF%B8%8F"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center rounded-full border-2 border-white bg-transparent px-8 py-4 font-bold text-white transition-all hover:border-brand-teal hover:bg-brand-teal hover:text-brand-blue"
-            >
-              Ver Todos los Destinos
-            </a>
-          </div>
-        </div>
-      </section>
-    </div>
+        )}
+      </DetailBottomSheet>
+    </section>
   );
 }

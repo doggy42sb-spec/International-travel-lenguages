@@ -11,6 +11,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0a2351',
+};
+
 export const metadata = {
   title: "International Travel Languages | Estudia en el Extranjero",
   description: "International Travel Languages ofrece programas de idiomas en el extranjero. Aprende inglés, francés o alemán y vive una experiencia internacional única.",

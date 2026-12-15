@@ -1,49 +1,82 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { MessageCircle, X, MapPin } from 'lucide-react';
+import ActionButton from '@/components/portal/ActionButton';
+import InlineFeedback from '@/components/portal/InlineFeedback';
 
-// Inicializar cliente de Supabase
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
-
-export default function ContactFormSupabase() {
+export default function ContactFormSupabase({ prefillQuote, onClearPrefill }) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    whatsapp: '',
     message: '',
   });
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState(''); // 'success', 'error', or ''
+  const [status, setStatus] = useState(''); // 'success' | 'error' | ''
+  const [validationError, setValidationError] = useState('');
 
-  // Maneja el cambio en los campos del formulario
+  const prefillLabel = useMemo(() => {
+    if (!prefillQuote) return '';
+    const parts = [];
+    if (prefillQuote.destination) parts.push(prefillQuote.destination);
+    if (prefillQuote.language) parts.push(prefillQuote.language);
+    if (prefillQuote.is30Plus) parts.push('Programa 30+');
+    if (prefillQuote.startMonth) parts.push(prefillQuote.startMonth);
+    return parts.join(' · ');
+  }, [prefillQuote]);
+
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setValidationError('');
+    setStatus('');
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  // Maneja el envío del formulario
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    setValidationError('');
     setStatus('');
 
+    if (!formData.name.trim() || !formData.email.trim()) {
+      setValidationError('Por favor completa tu nombre y correo electrónico.');
+      return;
+    }
+
+    if (!formData.email.includes('@')) {
+      setValidationError('Ingresa un correo electrónico válido.');
+      return;
+    }
+
+    const combinedMessage = [
+      prefillLabel ? `[Interés: ${prefillLabel}]` : '',
+      formData.whatsapp.trim() ? `[WhatsApp: ${formData.whatsapp.trim()}]` : '',
+      formData.message.trim() || 'Solicito asesoría y cotización personalizada.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    setLoading(true);
+
     try {
-      const { data, error } = await supabase
-        .from('contacts')
-        .insert([
-          {
-            name: formData.name,
-            email: formData.email,
-            message: formData.message,
-          }
-        ]);
+      const supabase = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      );
+
+      const { error } = await supabase.from('contacts').insert([
+        {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          message: combinedMessage,
+        },
+      ]);
 
       if (error) throw error;
 
       setStatus('success');
-      setFormData({ name: '', email: '', message: '' });
+      setFormData({ name: '', email: '', whatsapp: '', message: '' });
+      onClearPrefill?.();
     } catch (err) {
       console.error('Error al enviar formulario:', err);
       setStatus('error');
@@ -52,87 +85,189 @@ export default function ContactFormSupabase() {
     }
   };
 
+  const whatsappDirectUrl = useMemo(() => {
+    const context = prefillLabel
+      ? ` Me interesa: ${prefillLabel}.`
+      : '';
+    const msg = `Hola, quiero recibir asesoría gratuita para estudiar idiomas en el extranjero.${context}`;
+    return `https://wa.me/573118572469?text=${encodeURIComponent(msg)}`;
+  }, [prefillLabel]);
+
   return (
-    <div id='contactar' className="mx-auto my-12 max-w-xl rounded-lg border-t-4 border-brand-blue bg-white p-8 shadow-xl">
-      <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center">
-        Recibe Asesoría Gratuita
-      </h2>
-      <p className="text-gray-600 mb-8 text-center">
-        Completa el formulario y un asesor de International Travel Languages te contactará en menos de 24 horas.
-      </p>
+    <section
+      id="contactar"
+      aria-labelledby="contact-heading"
+      className="scroll-mt-20 py-12 md:py-16"
+    >
+      <div className="mx-auto max-w-2xl px-4 md:px-6">
+        <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
+          <div className="h-1.5 w-full bg-[var(--brand-blue)]" aria-hidden="true" />
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Campo Nombre */}
-        <div>
-          <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-            Nombre Completo
-          </label>
-          <input
-            type="text"
-            name="name"
-            id="name"
-            required
-            value={formData.name}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm focus:border-brand-teal focus:ring-brand-teal"
-          />
+          <div className="p-6 sm:p-8">
+            <div className="text-center">
+              <p className="text-[13px] font-bold uppercase tracking-wider text-[var(--brand-teal-ink)]">
+                Asesoría gratuita
+              </p>
+              <h2
+                id="contact-heading"
+                className="mt-1.5 text-[24px] font-extrabold leading-tight text-[var(--ink-primary)] sm:text-[30px]"
+              >
+                Recibe tu cotización personalizada
+              </h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink-muted)]">
+                Déjanos tus datos y un asesor de International Travel Languages te contactará en menos de 24 horas.
+              </p>
+            </div>
+
+            {/* Contexto prellenado desde Hero o Tarjeta de destino */}
+            {prefillLabel && (
+              <div className="mt-5 flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--status-info-border)] bg-[var(--status-info-bg)] pl-3.5 pr-1.5 py-1.5 text-[14px] text-[var(--status-info-ink)]">
+                <div className="flex min-w-0 items-center gap-2">
+                  <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate font-semibold">
+                    Cotizando: {prefillLabel}
+                  </span>
+                </div>
+                {onClearPrefill && (
+                  <button
+                    type="button"
+                    onClick={onClearPrefill}
+                    aria-label="Quitar destino preseleccionado"
+                    className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[var(--status-info-ink)] hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="contact-name"
+                  className="mb-1.5 block text-[14px] font-semibold text-[var(--ink-primary)]"
+                >
+                  Nombre completo
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  id="contact-name"
+                  autoComplete="name"
+                  required
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Ej. Camila Rodríguez"
+                  className="min-h-[48px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-[16px] text-[var(--ink-body)] placeholder:text-[var(--ink-muted)] focus-visible:border-[var(--border-focus)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className="mb-1.5 block text-[14px] font-semibold text-[var(--ink-primary)]"
+                  >
+                    Correo electrónico
+                  </label>
+                  <input
+                    type="email"
+                    name="email"
+                    id="contact-email"
+                    inputMode="email"
+                    autoComplete="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="tu@correo.com"
+                    className="min-h-[48px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-[16px] text-[var(--ink-body)] placeholder:text-[var(--ink-muted)] focus-visible:border-[var(--border-focus)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-whatsapp"
+                    className="mb-1.5 block text-[14px] font-semibold text-[var(--ink-primary)]"
+                  >
+                    WhatsApp (opcional)
+                  </label>
+                  <input
+                    type="tel"
+                    name="whatsapp"
+                    id="contact-whatsapp"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={formData.whatsapp}
+                    onChange={handleChange}
+                    placeholder="+57 300 000 0000"
+                    className="min-h-[48px] w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-[16px] text-[var(--ink-body)] placeholder:text-[var(--ink-muted)] focus-visible:border-[var(--border-focus)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="mb-1.5 block text-[14px] font-semibold text-[var(--ink-primary)]"
+                >
+                  Mensaje o pregunta
+                </label>
+                <textarea
+                  name="message"
+                  id="contact-message"
+                  rows={4}
+                  value={formData.message}
+                  onChange={handleChange}
+                  placeholder="Cuéntanos cuántas semanas te gustaría estudiar, si necesitas alojamiento o cualquier duda..."
+                  className="w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 py-3 text-[16px] text-[var(--ink-body)] placeholder:text-[var(--ink-muted)] focus-visible:border-[var(--border-focus)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
+                />
+              </div>
+
+              {validationError && (
+                <InlineFeedback variant="error" message={validationError} />
+              )}
+
+              {status === 'success' && (
+                <InlineFeedback
+                  variant="success"
+                  title="¡Solicitud recibida!"
+                  message="Gracias por escribirnos. Un asesor te contactará muy pronto con tu cotización."
+                />
+              )}
+
+              {status === 'error' && (
+                <InlineFeedback
+                  variant="error"
+                  title="No pudimos enviar el formulario"
+                  message="Ocurrió un problema temporal. Intenta de nuevo o escríbenos directo por WhatsApp."
+                />
+              )}
+
+              <ActionButton
+                type="submit"
+                variant="primary"
+                loading={loading}
+                fullWidth
+              >
+                {loading ? 'Enviando solicitud...' : 'Solicitar mi asesoría gratuita'}
+              </ActionButton>
+            </form>
+
+            {/* Enlace híbrido directo a WhatsApp */}
+            <div className="mt-5 border-t border-[var(--surface-subtle)] pt-4 text-center">
+              <a
+                href={whatsappDirectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 text-[14px] font-semibold text-[var(--brand-teal-ink)] underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>¿Prefieres respuesta inmediata? Escríbenos por WhatsApp</span>
+              </a>
+            </div>
+          </div>
         </div>
-
-        {/* Campo Email */}
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-            Correo Electrónico
-          </label>
-          <input
-            type="email"
-            name="email"
-            id="email"
-            required
-            value={formData.email}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm focus:border-brand-teal focus:ring-brand-teal"
-          />
-        </div>
-
-        {/* Campo Mensaje */}
-        <div>
-          <label htmlFor="message" className="block text-sm font-medium text-gray-700">
-            Mensaje o Pregunta
-          </label>
-          <textarea
-            name="message"
-            id="message"
-            rows="4"
-            required
-            value={formData.message}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm focus:border-brand-teal focus:ring-brand-teal"
-          />
-        </div>
-
-        {/* Mensajes de Estado */}
-        {status === 'success' && (
-          <p className="p-3 bg-green-100 text-green-700 rounded-lg font-medium text-center">
-            ¡Gracias! Hemos recibido tu solicitud. Pronto te contactaremos.
-          </p>
-        )}
-        {status === 'error' && (
-          <p className="p-3 bg-red-100 text-red-700 rounded-lg font-medium text-center">
-            Ocurrió un error. Por favor, inténtalo de nuevo más tarde.
-          </p>
-        )}
-
-        {/* Botón de Envío */}
-        <button
-          type="submit"
-          disabled={loading}
-          className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-medium text-white transition duration-200 
-            ${loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-brand-teal text-brand-blue hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-brand-teal focus:ring-offset-2'}`
-          }
-        >
-          {loading ? 'Enviando...' : 'Solicitar mi Asesoría'}
-        </button>
-      </form>
-    </div>
+      </div>
+    </section>
   );
 }
