@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { createClient } from '@supabase/supabase-js';
+import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import {
   FileText,
   ExternalLink,
@@ -60,6 +61,54 @@ export default function PortalWorkspace() {
     startMonth: '',
   });
   const [formError, setFormError] = useState('');
+  const [portalUser, setPortalUser] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    let subscription = null;
+
+    const applySession = (session) => {
+      if (!mounted) return;
+      if (!session?.user) {
+        setPortalUser(null);
+        return;
+      }
+      const fullName = session.user.user_metadata?.full_name || '';
+      const email = session.user.email || '';
+      setPortalUser({ id: session.user.id, fullName, email });
+      setApplicantForm((prev) => ({
+        ...prev,
+        name: prev.name || fullName,
+        email: prev.email || email,
+      }));
+    };
+
+    try {
+      const supabase = getSupabaseBrowserClient();
+      supabase.auth.getSession().then(({ data }) => applySession(data?.session));
+      const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+        applySession(nextSession);
+      });
+      subscription = listener?.subscription || null;
+    } catch {
+      // Sin sesión activa
+    }
+
+    return () => {
+      mounted = false;
+      subscription?.unsubscribe?.();
+    };
+  }, []);
+
+  const handlePortalSignOut = async () => {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      await supabase.auth.signOut();
+      setPortalUser(null);
+    } catch (err) {
+      console.error('Error cerrando sesión del portal:', err);
+    }
+  };
 
   const catalogSectionRef = useRef(null);
   const upcomingMonths = useMemo(() => buildUpcomingMonths(), []);
@@ -267,6 +316,8 @@ export default function PortalWorkspace() {
       stageLabel={planStatus === 'confirmed' ? 'Etapa 2 de 5' : 'Etapa 1 de 5'}
       planCount={selectedDestinations.length}
       hasBottomSummary={showStickySummary}
+      user={portalUser}
+      onSignOut={handlePortalSignOut}
     >
       {isMainScreen ? (
         <div className="space-y-6">

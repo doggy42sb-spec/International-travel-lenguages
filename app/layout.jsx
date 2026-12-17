@@ -25,9 +25,6 @@ export const metadata = {
   authors: [{ name: "International Travel Languages" }],
   creator: "International Travel Languages",
   publisher: "International Travel Languages",
-  icons: {
-    icon: '/Logo ITL.png',
-  },
   metadataBase: new URL('https://kaplanvalle.com'),
   alternates: {
     canonical: '/',

@@ -9,6 +9,8 @@ import {
   FileText,
   UserCircle2,
   ExternalLink,
+  LogOut,
+  LogIn,
 } from 'lucide-react';
 import InternationalTravelLogo from '@/components/InternationalTravelLogo';
 
@@ -26,6 +28,8 @@ export default function PortalAppShell({
   stageLabel = 'Etapa 1 de 5',
   planCount = 0,
   hasBottomSummary = false,
+  user = null,
+  onSignOut,
   children,
 }) {
   return (
@@ -56,14 +60,36 @@ export default function PortalAppShell({
           </div>
         </div>
 
-        <Link
-          href="/"
-          aria-label="Volver al sitio público de International Travel Languages"
-          className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-[13px] font-semibold text-[var(--brand-teal-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
-        >
-          <span>Web</span>
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        <div className="flex items-center gap-1">
+          {user ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Cerrar sesión"
+              className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-[13px] font-semibold text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Salir</span>
+            </button>
+          ) : (
+            <Link
+              href="/registro"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-[13px] font-semibold text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>Ingresar</span>
+            </Link>
+          )}
+
+          <Link
+            href="/"
+            aria-label="Volver al sitio público de International Travel Languages"
+            className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-[13px] font-semibold text-[var(--brand-teal-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+          >
+            <span>Web</span>
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       {/* Navegación Superior Tablet / Desktop (>= md) */}
@@ -86,12 +112,32 @@ export default function PortalAppShell({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden text-[13px] font-medium text-[var(--ink-muted)] lg:inline">
-            Plan de viaje 2026
-          </span>
+          {user ? (
+            <>
+              <span className="hidden max-w-[200px] truncate text-[13px] font-semibold text-[var(--ink-primary)] lg:inline">
+                {user.fullName || user.email}
+              </span>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--brand-blue)] px-3.5 text-[13px] font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--brand-blue)]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Salir</span>
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/registro"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--action-primary)] px-4 text-[13px] font-bold text-[var(--action-on-primary)] transition-colors hover:bg-[var(--action-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>Ingresar / Registrarse</span>
+            </Link>
+          )}
           <Link
             href="/"
-            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-4 text-[14px] font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-4 text-[13px] font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
           >
             <span>Sitio público</span>
             <ExternalLink className="h-4 w-4" aria-hidden="true" />

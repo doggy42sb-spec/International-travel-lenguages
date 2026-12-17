@@ -86,7 +86,7 @@ export default function PartnersSection() {
                   rel="noopener noreferrer"
                   className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${partner.primaryBtnClassName}`}
                 >
-                  <span>Sitio oficial</span>
+                  <span>Más info</span>
                   <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
 
